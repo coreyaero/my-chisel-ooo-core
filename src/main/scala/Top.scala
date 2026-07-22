@@ -143,9 +143,11 @@ class mycpu_top extends RawModule {
         val d0 = disp_buf.io.out0.bits
         val d1 = disp_buf.io.out1.bits
 
-        // ★ 新增：在冲刷当拍直接物理斩断 valid 信号，防止错路指令逃逸进入 Rename
-        val d0_valid = disp_buf.io.out0.valid && !ctrl.io.flush_id
-        val d1_valid = disp_buf.io.out1.valid && !ctrl.io.flush_id
+        // ★ 终极时序隔离：绝不看包含 ALU 长线的 flush_id！
+        // 遇到异常 (wb_flush) 时，必须当拍拦截，保护流水线现场。
+        // 遇到分支预测失败时，放任幽灵指令进后端，由后端的 !(is_mispredict) 和 Rename 的 delayed 回档来完美击杀！
+        val d0_valid = disp_buf.io.out0.valid && !ctrl.io.wb_flush
+        val d1_valid = disp_buf.io.out1.valid && !ctrl.io.wb_flush
 
         // ★ 发射限制与 LSQ 保护
         val need_lsq0 = d0.resFromMem || d0.memWe || d0.is_cacop
