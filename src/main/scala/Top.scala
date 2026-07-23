@@ -3,11 +3,17 @@ package mycpu
 import chisel3._
 import chisel3.util._
 
-class mycpu_top extends RawModule {
+class core_top extends RawModule {
     val aclk    = IO(Input(Clock()))
     val aresetn = IO(Input(Bool()))
 
-    //那个interrupt无所谓，现在不用
+    val intrpt = IO(Input(UInt(8.W)))
+
+    val break_point = IO(Input(Bool()))
+    val infor_flag  = IO(Input(Bool()))
+    val reg_num     = IO(Input(UInt(5.W)))
+    val ws_valid    = IO(Output(Bool()))
+    val rf_rdata    = IO(Output(UInt(32.W)))
 
     // 1. AXI 接口定义保持完全不变...
     val arid    = IO(Output(UInt(4.W)))
@@ -47,14 +53,11 @@ class mycpu_top extends RawModule {
     val bvalid  = IO(Input(Bool()))
     val bready  = IO(Output(Bool()))
 
-    val debug_wb_pc_0       = IO(Output(UInt(32.W)))
-    val debug_wb_rf_we_0    = IO(Output(UInt(4.W))) 
-    val debug_wb_rf_wnum_0  = IO(Output(UInt(5.W)))
-    val debug_wb_rf_wdata_0 = IO(Output(UInt(32.W)))
-    val debug_wb_pc_1       = IO(Output(UInt(32.W)))
-    val debug_wb_rf_we_1    = IO(Output(UInt(4.W))) 
-    val debug_wb_rf_wnum_1  = IO(Output(UInt(5.W)))
-    val debug_wb_rf_wdata_1 = IO(Output(UInt(32.W)))
+    val debug0_wb_pc       = IO(Output(UInt(32.W)))
+    val debug0_wb_rf_wen   = IO(Output(UInt(4.W)))
+    val debug0_wb_rf_wnum  = IO(Output(UInt(5.W)))
+    val debug0_wb_rf_wdata = IO(Output(UInt(32.W)))
+
     
     val reset_high = (!aresetn).asAsyncReset
 
@@ -646,15 +649,12 @@ class mycpu_top extends RawModule {
         
         // 这里沿用上一个对话我们写好的逻辑
         val actual_we0 = Mux(!rob.io.commit_valid || rob.io.commit_waddr === 0.U, 0.U(4.W), Fill(4, rob.io.commit_we))
-        debug_wb_pc_0       := rob.io.commit_pc_out
-        debug_wb_rf_we_0    := actual_we0
-        debug_wb_rf_wnum_0  := rob.io.commit_waddr
-        debug_wb_rf_wdata_0 := rob.io.commit_wdata
+        debug0_wb_pc       := rob.io.commit_pc_out
+        debug0_wb_rf_wen   := actual_we0
+        debug0_wb_rf_wnum  := rob.io.commit_waddr
+        debug0_wb_rf_wdata := rob.io.commit_wdata
 
-        val actual_we1 = Mux(!rob.io.commit1_valid || rob.io.commit1_waddr === 0.U, 0.U(4.W), Fill(4, rob.io.commit1_we))
-        debug_wb_pc_1       := rob.io.commit1_pc
-        debug_wb_rf_we_1    := actual_we1
-        debug_wb_rf_wnum_1  := rob.io.commit1_waddr
-        debug_wb_rf_wdata_1 := rob.io.commit1_wdata
+        ws_valid := false.B
+        rf_rdata := 0.U
     }
 }
