@@ -4,15 +4,15 @@ module Queue2_AxiWChannel(
                 reset,
   output        io_enq_ready,
   input         io_enq_valid,
-  input  [31:0] io_enq_bits_wdata,
-  input  [3:0]  io_enq_bits_wstrb,
-  input         io_enq_bits_wlast,
+  input  [31:0] io_enq_bits_data,
+  input  [3:0]  io_enq_bits_strb,
+  input         io_enq_bits_last,
                 io_deq_ready,
   output        io_deq_valid,
-  output [3:0]  io_deq_bits_wid,
-  output [31:0] io_deq_bits_wdata,
-  output [3:0]  io_deq_bits_wstrb,
-  output        io_deq_bits_wlast
+  output [3:0]  io_deq_bits_id,
+  output [31:0] io_deq_bits_data,
+  output [3:0]  io_deq_bits_strb,
+  output        io_deq_bits_last
 );
 
   wire [40:0] _ram_ext_R0_data;
@@ -62,13 +62,13 @@ module Queue2_AxiWChannel(
     .W0_addr (enq_ptr_value),
     .W0_en   (do_enq),
     .W0_clk  (clock),
-    .W0_data ({4'h1, io_enq_bits_wdata, io_enq_bits_wstrb, io_enq_bits_wlast})
+    .W0_data ({4'h1, io_enq_bits_data, io_enq_bits_strb, io_enq_bits_last})
   );
   assign io_enq_ready = ~full;
   assign io_deq_valid = ~empty;
-  assign io_deq_bits_wid = _ram_ext_R0_data[40:37];
-  assign io_deq_bits_wdata = _ram_ext_R0_data[36:5];
-  assign io_deq_bits_wstrb = _ram_ext_R0_data[4:1];
-  assign io_deq_bits_wlast = _ram_ext_R0_data[0];
+  assign io_deq_bits_id = _ram_ext_R0_data[40:37];
+  assign io_deq_bits_data = _ram_ext_R0_data[36:5];
+  assign io_deq_bits_strb = _ram_ext_R0_data[4:1];
+  assign io_deq_bits_last = _ram_ext_R0_data[0];
 endmodule
 
